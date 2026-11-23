@@ -225,7 +225,7 @@ def oidc_callback(
     expected_state = request.session.get(state_key)
     state = request.query_params.get("state")
     login_state = None
-    if expected_state is not None and state == expected_state:
+    if state is not None and expected_state is not None and state == expected_state:
         request.session.pop(state_key, None)
         login_state = oidc_service.take_login_state(state)
     if login_state is not None and (

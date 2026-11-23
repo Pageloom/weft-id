@@ -53,7 +53,7 @@ anyio = ">=4.14.2,<4.15"
 pytest = "^9.0.2"
 pytest-asyncio = "^1.3.0"
 ruff = ">=0.15.7,<0.17.0"
-mypy = "^1.13.0"
+mypy = "^2.4.1"
 pytest-cov = "^7.1.0"
 pytest-xdist = "^3.5.0"
 pip-audit = "^2.10.0"
@@ -96,7 +96,7 @@ namespace_packages = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pymemcache.*", "sendgrid.*", "ua_parser.*", "onelogin.*", "requests.*", "qrcode.*", "PIL.*", "xmlsec", "xmlsec.*", "openpyxl", "openpyxl.*", "msoffcrypto", "msoffcrypto.*"]
+module = ["pymemcache.*", "sendgrid.*", "ua_parser.*", "onelogin.*", "requests.*", "qrcode.*", "xmlsec", "xmlsec.*", "openpyxl", "openpyxl.*", "msoffcrypto", "msoffcrypto.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

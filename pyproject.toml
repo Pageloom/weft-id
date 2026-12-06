@@ -56,10 +56,10 @@ pytest-mock = "^3.15.1"
 types-defusedxml = "^0.7.0.20250822"
 lxml-stubs = "^0.5.1"
 playwright = "^1.58.0"
-pytest-playwright = ">=0.8,<0.10"
+pytest-playwright = ">=0.10,<0.11"
 pytest-testmon = "^2.2.0"
 pip = ">=26.0"
-zensical = "^0.0.28"
+zensical = "^0.1.5"
 pygments = ">=2.20.0"  # 2.20.0 carries the upstream fix for the Pygments advisory
 pymdown-extensions = ">=11.0.1"  # CVE-2026-46338; 11.x is what tolerates pygments 2.20
 httpx2 = "^2.12.0"  # CVE-2026-84379/84380/84381/84382, dev-only (starlette TestClient)

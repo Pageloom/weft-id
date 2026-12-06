@@ -9,7 +9,7 @@ endif
 TAILWIND_URL := https://github.com/tailwindlabs/tailwindcss/releases/download/v$(TAILWIND_VERSION)/$(TAILWIND_BIN)
 
 .DEFAULT_GOAL := help
-.PHONY: help status up down db-init migrate prune restart logs logs-% up-% sh-% build-css watch-css watch-tests seed-sso seed-dev scim-testbed-up scim-testbed-down scim-testbed-destroy scim-testbed-info scim-testbed-status scim-testbed-logs oidc-conformance-up oidc-conformance-down oidc-conformance-destroy oidc-conformance-info oidc-conformance-status oidc-conformance-logs oidc-conformance oidc-conformance-report selfhost-smoke test-db test e2e check fix quality-all coverage docs release-tag
+.PHONY: help status up down db-init migrate prune restart logs logs-% up-% sh-% build-css watch-css watch-tests seed-sso seed-dev scim-testbed-up scim-testbed-down scim-testbed-destroy scim-testbed-info scim-testbed-status scim-testbed-logs oidc-conformance-up oidc-conformance-down oidc-conformance-destroy oidc-conformance-info oidc-conformance-status oidc-conformance-logs oidc-conformance oidc-conformance-report selfhost-smoke test-db test e2e check fix quality-all coverage docs screenshots release-tag
 
 help:
 	@awk 'BEGIN{FS=":.*##"} /^## /{printf "\n\033[1m%s\033[0m\n", substr($$0,4)} /^[a-zA-Z0-9\-\_%]+:.*##/ {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -128,6 +128,9 @@ selfhost-smoke: ## Install and verify self-hosting (VERSION=2.1.0 for a release,
 ## Docs
 docs: ## Build documentation site (output in site/)
 	poetry run zensical build
+
+screenshots: ## Capture docs screenshots from dev/screenshots.toml (ARGS="--only NAME", "--list")
+	poetry run python dev/screenshots.py $(ARGS)
 
 ## Release
 release-tag: ## Create the release tag from pyproject.toml (local only; prints the push command)

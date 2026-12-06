@@ -1,0 +1,20 @@
+# Documentation screenshots, captured by `make screenshots` (dev/screenshots.py).
+#
+# Each [[shot]] becomes docs/assets/screenshots/<name>.png. Shots run against
+# the dev stack seeded with Meridian Health (`make seed-dev`). Reach records by
+# clicking their names rather than putting ids in `path`: ids change on reseed.
+# The format is documented at the top of dev/screenshots.py.
+
+[defaults]
+tenant = "meridian-health"
+user = "admin@meridian-health.dev"
+
+[[shot]]
+name = "admin-oidc-connection-new-okta"
+description = "New OIDC connection form, Okta preset (oidc-okta.md)"
+path = "/identity-providers/oidc/new"
+steps = [
+    { select = ["#provider_type", "okta"] },
+    { fill = ["#issuer", "https://meridian-health.okta.com"] },
+]
+element = "form[action='/identity-providers/oidc/new']"

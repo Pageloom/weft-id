@@ -93,6 +93,7 @@ Request → Router → Service → Database → PostgreSQL
 | `dev/scim-testbed.md` | SCIM testbed walkthrough (wire-up, lifecycle, what it exercises) |
 | `dev/oidc-conformance.md` | OpenID Foundation conformance suite walkthrough (`make oidc-conformance`) |
 | `dev/oidc_conformance_report.py` | Turns a conformance export into the results table (`make oidc-conformance-report`) |
+| `dev/screenshots.py` | Captures docs screenshots with Playwright from `dev/screenshots.toml` (`make screenshots`) |
 | `dev/selfhost-smoke.sh` | Self-hosting smoke test: installs the documented way and verifies it (`make selfhost-smoke`) |
 | `.github/workflows/selfhost-smoke.yml` | Runs the smoke test on amd64 and arm64 for each release (called by `publish.yml`) |
 | `.github/workflows/oidc-conformance.yml` | Conformance CI (E2E triggers), uploads results, writes the run summary |

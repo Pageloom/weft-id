@@ -1027,20 +1027,25 @@ def main() -> None:
     log.info("Hashing password...")
     password_hash = utils.password.hash_password(DEV_PASSWORD)
 
-    tenant_id = step_1_tenant(log)
-    super_admin_id, admin_ids = step_2_admin_users(log, tenant_id, password_hash)
-    existing_emails = _get_existing_emails(tenant_id)
-    dept_user_ids = step_3_bulk_users(log, tenant_id, password_hash, existing_emails)
-    groups = step_4_groups(log, tenant_id, super_admin_id)
-    step_5_group_hierarchy(log, tenant_id, groups)
-    step_6_group_memberships(log, tenant_id, groups, super_admin_id, admin_ids, dept_user_ids)
-    sp_ids = step_7_service_providers(log, tenant_id, super_admin_id)
-    step_8_sp_group_assignments(log, tenant_id, sp_ids, groups, super_admin_id)
-    step_9_identity_providers(log, tenant_id, super_admin_id)
-    step_9b_oidc_connection(log, tenant_id, super_admin_id)
-    step_10_idp_assertion_groups(log, tenant_id, dept_user_ids)
-    step_11_domain_group_links(log, tenant_id, super_admin_id, groups)
-    _print_summary(log, tenant_id)
+    try:
+        tenant_id = step_1_tenant(log)
+        super_admin_id, admin_ids = step_2_admin_users(log, tenant_id, password_hash)
+        existing_emails = _get_existing_emails(tenant_id)
+        dept_user_ids = step_3_bulk_users(log, tenant_id, password_hash, existing_emails)
+        groups = step_4_groups(log, tenant_id, super_admin_id)
+        step_5_group_hierarchy(log, tenant_id, groups)
+        step_6_group_memberships(log, tenant_id, groups, super_admin_id, admin_ids, dept_user_ids)
+        sp_ids = step_7_service_providers(log, tenant_id, super_admin_id)
+        step_8_sp_group_assignments(log, tenant_id, sp_ids, groups, super_admin_id)
+        step_9_identity_providers(log, tenant_id, super_admin_id)
+        step_9b_oidc_connection(log, tenant_id, super_admin_id)
+        step_10_idp_assertion_groups(log, tenant_id, dept_user_ids)
+        step_11_domain_group_links(log, tenant_id, super_admin_id, groups)
+        _print_summary(log, tenant_id)
+    finally:
+        # Close the pool explicitly; leaving it to the interpreter's shutdown
+        # raises PythonFinalizationError from the pool's worker threads.
+        database.close_pool()
 
 
 if __name__ == "__main__":

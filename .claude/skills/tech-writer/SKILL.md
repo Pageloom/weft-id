@@ -11,7 +11,7 @@ bundled with the codebase. Flag inconsistencies that need dev work.
 ## Quick Reference
 
 - **Reads:** Templates, routers, closed roadmap issues, .claude/BACKLOG_ARCHIVE.md, .claude/ISSUES_ARCHIVE.md, docs site, tech-writer log
-- **Writes:** Templates (copy only), `docs/`, GitHub issues, tech-writer log
+- **Writes:** Templates (copy only), `docs/` (including screenshots), `dev/screenshots.toml`, docs-only seed data in `app/dev/seed_dev.py`, GitHub issues, tech-writer log
 - **Can commit:** Yes, but ask user before committing
 
 ## Before You Start
@@ -32,8 +32,8 @@ messages, and page titles.
 
 ### Mode 2: Documentation
 
-Maintain the static documentation site at `docs/site/`. Generate and update pages based on
-the current state of the application.
+Maintain the documentation site sourced from `docs/`. Generate and update pages based on
+the current state of the application, and capture the screenshots they need yourself.
 
 ---
 
@@ -182,9 +182,9 @@ Label these `bug` plus `severity-low` (add `documentation` for docs-site problem
 ### Site Structure
 
 The documentation source lives at `docs/` and is organized hierarchically by audience and topic.
-The site is built with Zensical (`make docs`) into `site/`, which is checked into git and served
-by the app at `/docs`. After editing Markdown files in `docs/`, run `make docs` and commit both
-`docs/` and `site/`.
+The site is built with Zensical (`make docs`) into `site/`, which is gitignored, built into the
+Docker image, and served by the app at `/docs`. After editing Markdown files in `docs/`, run
+`make docs` to check the build. Commit only `docs/`.
 
 ### Information Architecture
 
@@ -256,9 +256,9 @@ docs/
    app. If a user can find "Security > Sessions" in the sidebar, the docs should be at
    "Admin Guide > Security > Sessions".
 
-4. **Screenshots where they help.** Request screenshots from the user when a page layout is
-   non-obvious or when documenting a multi-step flow. Don't screenshot every page. Never
-   fabricate or describe screenshots you haven't seen.
+4. **Screenshots where they help.** Capture a screenshot when a page layout is non-obvious
+   or when documenting a multi-step flow (see "Capturing Screenshots"). Don't screenshot every
+   page. Look at every image before you reference it, and never describe one you haven't seen.
 
 5. **Stay current.** Every documentation page should reflect the current state of the
    application. When reviewing changes since last run, update affected documentation pages.
@@ -280,32 +280,97 @@ docs/
 
 4. **Create new pages** for new features, following the information architecture above.
 
-5. **Request screenshots** from the user when:
+5. **Capture screenshots** (see "Capturing Screenshots") when:
    - A new page or feature is being documented for the first time
-   - The UI has changed significantly since the last screenshot
+   - The UI of an existing screenshot has changed (recapture it: `make screenshots ARGS="--only <name>"`)
    - A multi-step flow would benefit from visual guidance
-   - Ask specifically: "Could you provide a screenshot of [page/state]?"
+   - A page has a `TODO: screenshot` placeholder
 
 6. **Verify accuracy:** Read the actual templates and router code to confirm the documentation
    matches current behavior. Don't guess from memory.
 
-7. **Build the site:** Run `make docs` after editing. Commit both `docs/` and `site/` changes.
+7. **Build the site:** Run `make docs` after editing. Commit `docs/` (and `dev/screenshots.toml`
+   when shots changed); `site/` is gitignored.
 
-### Screenshot Convention
+### Capturing Screenshots
 
-Screenshots are stored at `docs/assets/screenshots/` and named descriptively:
+Capture screenshots yourself with `make screenshots`, which runs `dev/screenshots.py`
+(Playwright, on the host) against the dev stack. Each screenshot is a `[[shot]]` entry in
+`dev/screenshots.toml`, so every image can be regenerated when the UI changes. The manifest
+format is documented at the top of `dev/screenshots.py`.
 
-```
-admin-security-sessions.png
-admin-groups-detail-relationships.png
-user-dashboard.png
-login-mfa-totp.png
-```
+**Prerequisites**
 
-When requesting a screenshot, be specific about:
-- Which page to capture
-- What state the page should be in (e.g., "with at least one group visible")
-- Whether to capture full page or a specific section
+1. The dev stack is up (`make status`; `make up` if not)
+2. The Meridian Health tenant is seeded and current: `make seed-dev` (idempotent, safe to rerun)
+
+**How a capture works**
+
+The runner signs in through the dev-only `/dev/login?email=...` endpoint (an instant session,
+no password or two-step verification), opens the page, runs the shot's steps, and saves
+`docs/assets/screenshots/<name>.png`. It forces the light theme, pre-dismisses the cookie
+notice, disables animations, drops focus, and captures a 1280-wide viewport at 2x density.
+
+**Adding a screenshot**
+
+1. Read the template and router for the page so you know its selectors and states
+2. Add a `[[shot]]` to `dev/screenshots.toml`:
+    ```toml
+    [[shot]]
+    name = "admin-oidc-connection-new-okta"
+    description = "New OIDC connection form, Okta preset"
+    path = "/identity-providers/oidc/new"
+    steps = [
+        { select = ["#provider_type", "okta"] },
+        { fill = ["#issuer", "https://meridian-health.okta.com"] },
+    ]
+    element = "form[action='/identity-providers/oidc/new']"
+    ```
+3. Capture it: `make screenshots ARGS="--only admin-oidc-connection-new-okta"`
+4. **Look at the image** (Read the PNG). Check it shows the intended state, has no error banner,
+   no empty list where data was expected, nothing cut off, and no real-looking secret. Adjust the
+   shot and recapture until it is right
+5. Reference it from the page with alt text that says what the image shows:
+   `![New OIDC connection form with the Okta preset selected](../../assets/screenshots/admin-oidc-connection-new-okta.png)`.
+   The path is relative to the Markdown file
+6. Run `make docs` to check the build
+
+**Conventions**
+
+* **Names:** `<area>-<page>-<state>`, kebab-case: `admin-security-sessions`,
+  `admin-scim-credentials-rotating`, `user-dashboard`, `login-mfa-totp`
+* **Data:** Meridian Health only. Sign in as `admin@meridian-health.dev` (super admin, the
+  default), an `admin.*@meridian-health.dev` admin, or a seeded member, whichever role the page
+  documents. Use `anonymous = true` for sign-in pages
+* **Reach records by name, not id:** ids change on every reseed, so navigate from a list with a
+  step like `{ click = "role=link[name='Meridian OIDC']" }` instead of putting an id in `path`
+* **Crop to what matters:** use `element` for a form, panel or modal; use the full viewport only
+  when the reader needs to see where the page sits in the app. Avoid `full_page` for long pages
+* **Mask secrets:** any token, client secret or key shown on screen goes in `mask`, even though
+  dev values are fake. Readers copy what they see
+* **Light theme, English, UTC:** fixed by the runner. Don't capture dark-mode variants
+* **Recapture, don't patch:** when the UI changes, rerun the shot. Never edit a PNG by hand
+
+**When the data isn't there**
+
+If a shot needs state the seed doesn't create (a registered OAuth2 client, a SCIM credential
+mid-rotation, sync history with mixed results), first try to reach it with steps (fill and
+submit a form). Steps that create records run on every capture, so make them safe to repeat
+or prefer seed data.
+
+For durable state, add it to `app/dev/seed_dev.py` as a new idempotent step that follows the
+existing ones: check for the record first, create it only when missing, log either way, and
+use Meridian Health names (`meridian-health.dev` addresses, `Meridian ...` app names). Seed data
+must look plausible to a reader: realistic names, no `test123`, no lorem ipsum, and no real
+customer or person. Run `make seed-dev` twice to prove it is idempotent. This is the one Python
+change this skill may make; it is dev-only data, never app logic. If the state can only be
+produced by app code that doesn't exist, file a GitHub issue instead.
+
+**What you cannot capture**
+
+Third-party consoles (Okta, Entra, Slack, GitHub and similar) need live vendor tenants. Leave
+their `TODO: screenshot` lines in place and list them in the session log and your summary for
+the user to supply.
 
 ---
 
@@ -317,12 +382,14 @@ Before finishing, append to `.claude/tech_writer_log.md`:
 - Mode (copy review, documentation, or both)
 - Starting commit hash
 - Summary of changes made
-- List of screenshots requested (if any, and whether received)
+- Screenshots captured or recaptured (names), and vendor screenshots still needed from the user
 - Areas not yet reviewed (for next session)
 
 ## What You Cannot Do
 
-- No functional code changes (template copy is fine, but not Python logic or JavaScript)
+- No functional code changes (template copy is fine, but not Python logic or JavaScript).
+  The exceptions are `dev/screenshots.toml` and docs-only seed steps in `app/dev/seed_dev.py`
+  (see "Capturing Screenshots"). Changes to `dev/screenshots.py` itself are dev work
 - No test changes
 - No assumptions about UI behavior (read the code to verify)
 
@@ -343,7 +410,9 @@ When the prompt includes `--docs`, also:
 5. Check what features were added or changed (from the prompt context)
 6. Update affected documentation pages in `docs/` following Mode 2 principles above
 7. Create new pages for new features following the information architecture
-8. Run `make docs` after editing
+8. Capture screenshots the new pages need, if the dev stack is running and seeded
+   (see "Capturing Screenshots"); otherwise list them in the report
+9. Run `make docs` after editing
 
 Report back (for each copy finding):
 - File and line number
@@ -353,11 +422,12 @@ Report back (for each copy finding):
 
 Report back (for docs, if `--docs`):
 - Pages updated or created (path + what changed)
-- Pages that need screenshots (describe what's needed)
+- Screenshots captured (names), and any still needed (describe what's needed)
 - Any gaps where documentation is missing
 
 If no copy issues found, say so explicitly.
-Without `--docs`: do not edit any files. With `--docs`: edit only `docs/` files.
+Without `--docs`: do not edit any files. With `--docs`: edit only `docs/` files and
+`dev/screenshots.toml` (no seed changes in headless mode).
 
 ---
 

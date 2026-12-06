@@ -40,6 +40,8 @@ Keep **Client secret** as the client authentication method. WeftID sends PKCE wi
 3. Paste the client ID and the client secret
 4. Click **Test Connection**, then enable the connection
 
+![New OIDC connection form with the Okta provider type selected and an Okta domain entered as the issuer](../../assets/screenshots/admin-oidc-connection-new-okta.png)
+
 ## Email linking
 
 Okta includes `email_verified` in its tokens, so [email linking](oidc-setup.md#allow-email-linking) can match existing accounts when you turn it on. The security trade-off described there still applies. Okta administrators can set a user's primary email, so turn on email linking only if you trust your Okta administrators with your WeftID accounts.

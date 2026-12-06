@@ -103,4 +103,4 @@ choose not to mirror it.
 
 ## Removing mirrored values when an IdP is disconnected
 
-When you delete an IdP, WeftID clears profile values mirrored from it by default. Values that users or admins have since changed are left alone. To keep the mirrored values, uncheck **Clear user profile values mirrored from this IdP** on the IdP's **Disable/Delete** tab before deleting. See [Deleting an IdP](../identity-providers/saml-setup.md#scrubbing-mirrored-attributes) for details.
+When you delete an IdP, WeftID clears profile values mirrored from it by default. Values that users or admins have since changed are left alone. To keep the mirrored values, uncheck **Clear user profile values mirrored from this IdP** on the IdP's **Disable/Delete** tab before deleting. See [Deleting an IdP](../identity-providers/saml-setup.md#clearing-mirrored-attributes) for details.

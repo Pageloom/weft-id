@@ -47,6 +47,7 @@ import sys
 import threading
 import urllib.request
 from pathlib import Path
+from urllib.parse import unquote
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = PROJECT_ROOT / "dev" / "oidc-conformance"
@@ -79,22 +80,37 @@ DOCKER_COMPOSE = [
 # WeftID rate-limits the login steps (email routing per IP, MFA verify per
 # user: five attempts per fifteen minutes). A plan logs the same user in from
 # one IP once per module, and modules that fail early take about a second
-# each, so a burst of six attempts inside one flush window is realistic.
-# Rather than weaken the product for the harness, the run resets the counters
-# by flushing memcached (where the limits live) once a second, the same way
-# the E2E fixtures do before each testbed. Nothing else the flow depends on is
-# cached: OTP passes via BYPASS_OTP, sessions are cookies, codes and tokens
-# live in Postgres.
+# each, so a burst of six attempts inside one reset window is realistic.
+# Rather than weaken the product for the harness, the run deletes the rate
+# limit counters from memcached once a second. It deletes only keys under
+# RATE_LIMIT_KEY_PREFIX: memcached also holds in-flight upstream OIDC sign-ins
+# (oidc_login_state:*), and a flush landing between an RP module's /login and
+# its /callback would drop one and fail the callback as a state mismatch.
 FLUSH_INTERVAL_SECONDS = 1.0
-FLUSH_COMMAND = [
-    *DOCKER_COMPOSE,
-    "exec",
-    "-T",
-    "memcached",
+RATE_LIMIT_KEY_PREFIX = "ratelimit:"
+_MEMCACHED_EXEC = [*DOCKER_COMPOSE, "exec", "-T", "memcached"]
+DUMP_KEYS_COMMAND = [
+    *_MEMCACHED_EXEC,
     "sh",
     "-c",
-    'echo "flush_all" | nc localhost 11211',
+    'printf "lru_crawler metadump all\\r\\nquit\\r\\n" | nc localhost 11211',
 ]
+DELETE_KEYS_COMMAND = [*_MEMCACHED_EXEC, "nc", "localhost", "11211"]
+
+
+def rate_limit_keys(dump: str) -> list[str]:
+    """Return the rate limit keys in a ``lru_crawler metadump`` listing.
+
+    metadump prints one ``key=<url-encoded key> exp=... ...`` line per item.
+    """
+    keys = []
+    for line in dump.splitlines():
+        if not line.startswith("key="):
+            continue
+        key = unquote(line.split(" ", 1)[0][len("key=") :])
+        if key.startswith(RATE_LIMIT_KEY_PREFIX):
+            keys.append(key)
+    return keys
 
 # Plans and variants for the profiles in scope. Names follow the suite's own
 # CI script (.gitlab-ci/run-tests.sh). Each entry is one argument pair for
@@ -361,11 +377,12 @@ def runner_environment(base_env: dict[str, str], rp_login_url: str = "") -> dict
 
 
 class RateLimitReset:
-    """Context manager that flushes memcached on entry and every ``interval``.
+    """Context manager that clears rate limits on entry and every ``interval``.
 
-    ``run`` is injectable for tests. Flush failures are reported once and do
-    not abort the run: the suite will surface the resulting rate-limit
-    failures loudly enough on its own.
+    Only the rate limit counters are deleted (see RATE_LIMIT_KEY_PREFIX).
+    ``run`` is injectable for tests. Failures are reported once and do not
+    abort the run: the suite will surface the resulting rate-limit failures
+    loudly enough on its own.
     """
 
     def __init__(self, interval: float = FLUSH_INTERVAL_SECONDS, run=subprocess.run):
@@ -378,11 +395,17 @@ class RateLimitReset:
 
     def _flush(self) -> None:
         try:
-            self._run(FLUSH_COMMAND, capture_output=True, timeout=10)
+            dump = self._run(DUMP_KEYS_COMMAND, capture_output=True, text=True, timeout=10)
+            keys = rate_limit_keys(dump.stdout or "")
+            if keys:
+                payload = "".join(f"delete {key}\r\n" for key in keys) + "quit\r\n"
+                self._run(
+                    DELETE_KEYS_COMMAND, input=payload, capture_output=True, text=True, timeout=10
+                )
             self.flushes += 1
         except Exception as exc:  # noqa: BLE001 - keep the run going
             if not self._warned:
-                print(f"warning: could not flush memcached rate limits: {exc}", file=sys.stderr)
+                print(f"warning: could not reset memcached rate limits: {exc}", file=sys.stderr)
                 self._warned = True
 
     def _loop(self) -> None:

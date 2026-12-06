@@ -548,26 +548,70 @@ class TestEnsureRunnerScripts:
             runner.ensure_runner_scripts(tmp_path, "release-v9.9.9")
 
 
-class TestRateLimitReset:
-    def test_flushes_on_entry_and_periodically_then_stops(self, runner):
-        import time
+class TestRateLimitKeys:
+    def test_picks_only_rate_limit_keys_and_decodes_them(self, runner):
+        dump = (
+            "key=ratelimit%3Aemail_route%3Aip%3A2001%3Adb8%3A%3A1 exp=1 la=1 cas=1 fetch=no\n"
+            "key=oidc_login_state%3Aabc exp=1 la=1 cas=2 fetch=no\n"
+            "key=ratelimit%3Amfa%3Auser%40example.com exp=1 la=1 cas=3 fetch=no\n"
+            "END\n"
+        )
+        assert runner.rate_limit_keys(dump) == [
+            "ratelimit:email_route:ip:2001:db8::1",
+            "ratelimit:mfa:user@example.com",
+        ]
 
-        calls: list[list[str]] = []
+    def test_empty_or_busy_dump_yields_nothing(self, runner):
+        assert runner.rate_limit_keys("") == []
+        assert runner.rate_limit_keys("BUSY currently processing crawler request\r\n") == []
+
+
+class TestRateLimitReset:
+    @staticmethod
+    def _fake_memcached(dump: str):
+        from types import SimpleNamespace
+
+        calls: list[tuple[list[str], str | None]] = []
 
         def fake_run(cmd, **kwargs):
-            calls.append(cmd)
+            calls.append((cmd, kwargs.get("input")))
+            return SimpleNamespace(stdout=dump if cmd == calls[0][0] else "")
 
+        return calls, fake_run
+
+    def test_resets_on_entry_and_periodically_then_stops(self, runner):
+        import time
+
+        calls, fake_run = self._fake_memcached("END\n")
         with runner.RateLimitReset(interval=0.01, run=fake_run) as reset:
             time.sleep(0.08)
         assert reset.flushes >= 3
-        assert all(cmd == runner.FLUSH_COMMAND for cmd in calls)
-        assert "flush_all" in runner.FLUSH_COMMAND[-1] and "memcached" in runner.FLUSH_COMMAND
-        # Stopped: no further flushes after exit.
+        # Nothing to delete: only the key listing runs.
+        assert all(cmd == runner.DUMP_KEYS_COMMAND for cmd, _ in calls)
+        assert "metadump" in runner.DUMP_KEYS_COMMAND[-1]
+        assert "memcached" in runner.DUMP_KEYS_COMMAND
+        # Stopped: no further resets after exit.
         settled = reset.flushes
         time.sleep(0.05)
         assert reset.flushes == settled
 
-    def test_flush_failure_warns_once_and_continues(self, runner, capsys):
+    def test_deletes_only_rate_limit_keys_never_flushes(self, runner):
+        dump = (
+            "key=ratelimit%3Aa exp=1\n"
+            "key=oidc_login_state%3Ab exp=1\n"
+            "key=ratelimit%3Ac exp=1\n"
+            "END\n"
+        )
+        calls, fake_run = self._fake_memcached(dump)
+        with runner.RateLimitReset(interval=60, run=fake_run):
+            pass
+        assert [cmd for cmd, _ in calls] == [runner.DUMP_KEYS_COMMAND, runner.DELETE_KEYS_COMMAND]
+        payload = calls[1][1]
+        assert payload == "delete ratelimit:a\r\ndelete ratelimit:c\r\nquit\r\n"
+        assert "oidc_login_state" not in payload
+        assert not any("flush_all" in " ".join(cmd) for cmd, _ in calls)
+
+    def test_reset_failure_warns_once_and_continues(self, runner, capsys):
         import time
 
         def failing_run(cmd, **kwargs):
@@ -577,7 +621,7 @@ class TestRateLimitReset:
             time.sleep(0.05)
         assert reset.flushes == 0
         err = capsys.readouterr().err
-        assert err.count("could not flush memcached") == 1
+        assert err.count("could not reset memcached rate limits") == 1
 
 
 class TestCli:

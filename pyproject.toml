@@ -8,14 +8,14 @@ packages = [{include = "app"}]
 
 [tool.poetry.dependencies]
 python = "^3.14"
-fastapi = ">=0.138.0,<0.139.0"  # pre-1.0: pin to current minor, gate the next (minors carry behavior changes, e.g. 0.137 refactored router internals)
-uvicorn = {extras = ["standard"], version = "^0.47.0"}
+fastapi = ">=0.165.2,<0.166.0"  # pre-1.0: pin to current minor, gate the next (minors carry behavior changes, e.g. 0.137 refactored router internals)
+uvicorn = {extras = ["standard"], version = "^0.55.0"}
 psycopg = {extras = ["binary"], version = "^3.3.3"}
 psycopg-pool = "^3.3.0"
 argh = "^0.31.0"
 argon2-cffi = "^25.1.0"
 jinja2 = "^3.1.0"
-python-multipart = ">=0.0.31,<0.0.32"
+python-multipart = ">=0.0.34,<0.0.35"
 itsdangerous = "^2.2.0"
 pyotp = "^2.9.0"
 cryptography = "^50.0.0"  # PYSEC-2026-3552 (needs 50.x), PYSEC-2026-3553/3554
@@ -29,7 +29,7 @@ python3-saml = "^1.16.0"
 qrcode = {extras = ["pil"], version = "^8.0"}
 ua-parser = "^1.0.1"
 defusedxml = "^0.7.1"
-httpx = "^0.28.1"
+httpx = "^0.29.0"
 werkzeug = ">=3.1.9"
 dnspython = "^2.7.0"
 zxcvbn = "^4.5.0"

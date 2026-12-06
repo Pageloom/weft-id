@@ -83,17 +83,19 @@ def create_connection(
 
     Request body:
     - name: Display name for the connection (<=120 chars)
-    - provider_type: One of generic, google, entra, microsoft (personal
-      Microsoft accounts), linkedin, gitlab, github, discord, facebook,
-      apple.
+    - provider_type: One of generic, google, entra, okta, microsoft
+      (personal Microsoft accounts), linkedin, gitlab, github, discord,
+      facebook, apple.
       github, discord and facebook are OAuth2 with fixed endpoints:
       discovery_url, the manual endpoints, hosted_domain and entra_tenant_id
       must be omitted, and issuer / correlation_claim must be omitted or
       equal the preset values (https://github.com, https://discord.com or
       https://www.facebook.com; sub); otherwise 400 oidc_setting_not_supported
     - issuer: The IdP issuer URL (<=2048 chars). Filled from the preset when
-      omitted (required for generic; composed from entra_tenant_id for
-      entra). For gitlab, set it to a self-managed instance's URL
+      omitted (required for generic and okta; composed from entra_tenant_id
+      for entra). For okta, the Okta org's domain, a custom domain, or a
+      custom authorization server (https://<org>.okta.com/oauth2/default).
+      For gitlab, set it to a self-managed instance's URL
     - discovery_url: Optional discovery document URL (<=2048 chars). Filled
       from the preset only when the issuer is the preset's issuer
     - authorization_endpoint / token_endpoint / userinfo_endpoint / jwks_uri /

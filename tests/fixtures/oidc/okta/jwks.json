@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "alg": "RS256",
+      "kid": "oidc-upstream-okta-key",
+      "use": "sig",
+      "e": "AQAB",
+      "n": "tZ0w72-I0RSYkexj4Y-c63f2TB9vQotfS6EiRTpCipJQ-Tx11Iqac8cvLrGtnPOwFCUJlYHlpw7ooLq7Ea2fzbIvHWXdZxgOpk_5jkaexKx3C6dzZYUdd4v6OHThLIobXPuDA-RXEm3e4S8UJKTSTZkWNa6JVxUl74Y__YzL9W7nr30f96jOSeIOQGIz1pLMlJ5tqyoW6shVuC6nZrakLNSpi-Y-m0xCSGPAYst-qHVJiOa0lZ8WBDeY1lIzTT9ULiTKO0PdX3WXwioezWQp-5wtXfpQHrbOTuQmW0n3Se8KcUwj1wxtwVHGTkYzSbDoZQfYtG3Xg2TvdEs9DyXp9w"
+    }
+  ]
+}

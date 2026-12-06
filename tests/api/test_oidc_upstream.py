@@ -542,6 +542,38 @@ def test_create_self_managed_gitlab(client, test_tenant_host, oauth2_super_admin
     assert response.json()["discovery_url"] is None
 
 
+def test_create_okta(client, test_tenant_host, oauth2_super_admin_header):
+    response = client.post(
+        "/api/v1/oidc-upstream/connections",
+        headers={"Host": test_tenant_host, **oauth2_super_admin_header},
+        json={
+            "name": "Acme Okta",
+            "provider_type": "okta",
+            "issuer": "https://acme.okta.com/oauth2/default",
+            "client_id": "client-123",
+            "client_secret": "super-secret-value",
+        },
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["provider_type"] == "okta"
+    assert data["provider_label"] == "Okta"
+    assert data["issuer"] == "https://acme.okta.com/oauth2/default"
+    assert data["discovery_url"] is None
+    assert data["scopes"] == "openid profile email"
+    assert data["correlation_claim"] == "sub"
+
+
+def test_create_okta_requires_issuer(client, test_tenant_host, oauth2_super_admin_header):
+    response = client.post(
+        "/api/v1/oidc-upstream/connections",
+        headers={"Host": test_tenant_host, **oauth2_super_admin_header},
+        json={"name": "Issuerless Okta", "provider_type": "okta"},
+    )
+    assert response.status_code == 400
+    assert "Okta" in response.text
+
+
 def test_create_unknown_provider_type_rejected(client, test_tenant_host, oauth2_super_admin_header):
     response = client.post(
         "/api/v1/oidc-upstream/connections",

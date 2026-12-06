@@ -28,7 +28,7 @@ The application also needs WeftID's redirect URI, which exists only once the Wef
 1. Navigate to **Identity Providers > OIDC**
 2. Click **Add OIDC Provider**
 3. Enter a display name
-4. Select the provider type (Generic OIDC, Google, Entra ID, Microsoft (personal accounts), LinkedIn, GitLab, GitHub, Discord, Facebook, or Apple)
+4. Select the provider type (Generic OIDC, Google, Entra ID, Okta, Microsoft (personal accounts), LinkedIn, GitLab, GitHub, Discord, Facebook, or Apple)
 5. Fill in the connection:
     * **Issuer**: the provider's issuer URL, for example `https://auth.example.com/realms/staff`
     * **Discovery URL**: optional. Defaults to the issuer plus `/.well-known/openid-configuration`
@@ -36,7 +36,7 @@ The application also needs WeftID's redirect URI, which exists only once the Wef
     * **Scopes**: space-separated. `openid` is always requested
 6. Choose the [connection settings](#connection-settings) and click **Create OIDC Provider**
 
-Selecting a provider type pre-fills the issuer, discovery URL, scopes, and correlation claim. Every pre-filled value can be overridden. The vendor walkthroughs cover each preset: [Google Workspace](oidc-google.md), [Microsoft Entra ID](oidc-entra.md), [Microsoft personal accounts](oidc-microsoft.md), [LinkedIn](oidc-linkedin.md), [GitLab](oidc-gitlab.md), [GitHub](oidc-github.md), [Discord](oidc-discord.md), [Facebook](oidc-facebook.md), and [Apple](oidc-apple.md). GitHub, Discord and Facebook are OAuth 2.0 rather than OpenID Connect, so they have no issuer, discovery or correlation settings; their walkthroughs explain the differences. Apple is OpenID Connect but has no client secret; WeftID signs one with the private key you upload.
+Selecting a provider type pre-fills the issuer, discovery URL, scopes, and correlation claim. Every pre-filled value can be overridden. The vendor walkthroughs cover each preset: [Google Workspace](oidc-google.md), [Microsoft Entra ID](oidc-entra.md), [Okta](oidc-okta.md), [Microsoft personal accounts](oidc-microsoft.md), [LinkedIn](oidc-linkedin.md), [GitLab](oidc-gitlab.md), [GitHub](oidc-github.md), [Discord](oidc-discord.md), [Facebook](oidc-facebook.md), and [Apple](oidc-apple.md). GitHub, Discord and Facebook are OAuth 2.0 rather than OpenID Connect, so they have no issuer, discovery or correlation settings; their walkthroughs explain the differences. Apple is OpenID Connect but has no client secret; WeftID signs one with the private key you upload.
 
 The client secret is encrypted at rest and never displayed again. The connection shows only whether a secret is set.
 
@@ -67,7 +67,7 @@ Once the test passes, check **Enabled** under **Settings** and click **Save Sett
 To rotate an expiring client secret or change another credential, click the pencil next to **Client ID** on the **Details** tab. The form holds the fields that apply to the provider:
 
 * Client ID, client secret and scopes (every provider; Apple has no client secret)
-* Issuer (Generic OIDC and GitLab)
+* Issuer (Generic OIDC, Okta and GitLab)
 * Discovery URL and correlation claim (Generic OIDC)
 * Entra tenant ID (Entra ID)
 * Hosted domain (Google)
@@ -200,7 +200,7 @@ Groups synced this way behave exactly like groups synced from a SAML assertion: 
 
 Provider notes:
 
-* **Okta**: add a `groups` claim to the authorization server (**Security > API > Authorization Servers > Claims**), include it in the ID token, and use the claim's group filter to limit which groups are released. Add `groups` to the connection's scopes if the claim is scoped to it.
+* **Okta**: add a `groups` claim to the authorization server (**Security > API > Authorization Servers > Claims**), include it in the ID token, and use the claim's group filter to limit which groups are released. Add `groups` to the connection's scopes if the claim is scoped to it. See [OIDC with Okta](oidc-okta.md#groups).
 * **Microsoft Entra ID**: enable the groups claim on the app registration. The claim carries group object IDs, not names, so synced groups are named by GUID. See [OIDC with Microsoft Entra ID](oidc-entra.md#groups).
 * **Google Workspace**: no groups claim is available over OIDC.
 * **GitLab**: the `groups` claim carries group paths. See [OIDC with GitLab](oidc-gitlab.md#groups).

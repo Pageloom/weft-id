@@ -26,7 +26,7 @@ def _create_connection(tenant, user, provider_type="generic"):
 class TestProviderTypes:
     @pytest.mark.parametrize(
         "provider_type",
-        ["microsoft", "linkedin", "gitlab", "github", "discord", "facebook", "apple"],
+        ["okta", "microsoft", "linkedin", "gitlab", "github", "discord", "facebook", "apple"],
     )
     def test_social_provider_types_accepted(self, test_tenant, test_user, provider_type):
         row = _create_connection(test_tenant, test_user, provider_type)

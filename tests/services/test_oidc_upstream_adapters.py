@@ -120,7 +120,8 @@ def _complete(connection, token_response, **kwargs):
 
 class TestGetAdapter:
     @pytest.mark.parametrize(
-        "provider_type", ["generic", "google", "entra", "microsoft", "linkedin", "gitlab", None]
+        "provider_type",
+        ["generic", "google", "entra", "okta", "microsoft", "linkedin", "gitlab", None],
     )
     def test_spec_oidc_is_default(self, provider_type):
         assert isinstance(adapters.get_adapter(provider_type), adapters.SpecOIDCAdapter)

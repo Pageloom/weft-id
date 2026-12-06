@@ -307,10 +307,10 @@ def _apply_preset_defaults(data: OIDCConnectionCreate) -> OIDCConnectionCreate:
         if not data.discovery_url:
             data.discovery_url = compose_entra_discovery_url(data.entra_tenant_id)
 
-    # Generic has no preset issuer; it must be supplied explicitly.
-    if data.provider_type == "generic" and not data.issuer:
+    # Generic and Okta have no preset issuer; it must be supplied explicitly.
+    if defaults.get("requires_issuer") and not data.issuer:
         raise ValidationError(
-            message="issuer is required for a generic OIDC connection",
+            message=f"issuer is required for a {defaults['display_name']} connection",
             code="oidc_connection_issuer_required",
         )
 

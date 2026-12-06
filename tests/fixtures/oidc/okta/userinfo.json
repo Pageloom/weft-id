@@ -1,0 +1,16 @@
+{
+  "sub": "00u1a2b3c4d5e6f7g8h9",
+  "name": "Okta User",
+  "locale": "en_US",
+  "email": "okta-user@example.com",
+  "preferred_username": "okta-user@example.com",
+  "given_name": "Okta",
+  "family_name": "User",
+  "zoneinfo": "America/Los_Angeles",
+  "updated_at": 1791000000,
+  "email_verified": true,
+  "groups": [
+    "Everyone",
+    "Engineering"
+  ]
+}

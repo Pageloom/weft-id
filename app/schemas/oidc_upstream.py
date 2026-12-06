@@ -17,6 +17,7 @@ PROVIDER_TYPES = (
     "generic",
     "google",
     "entra",
+    "okta",
     "microsoft",
     "linkedin",
     "gitlab",

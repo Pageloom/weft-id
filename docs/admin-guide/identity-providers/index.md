@@ -8,6 +8,7 @@ SAML and OIDC are peers. A tenant can run connections of both kinds at the same 
 - [OIDC Setup](oidc-setup.md) — Configure an OpenID Connect connection for any spec-compliant provider
 - [OIDC with Google Workspace](oidc-google.md) — Step-by-step setup for Google as an OIDC provider
 - [OIDC with Microsoft Entra ID](oidc-entra.md) — Step-by-step setup for Entra as an OIDC provider
+- [OIDC with Okta](oidc-okta.md) — Step-by-step setup for an Okta org as an OIDC provider
 - [OIDC with Microsoft personal accounts](oidc-microsoft.md) — Step-by-step setup for Outlook.com and other personal Microsoft accounts
 - [OIDC with LinkedIn](oidc-linkedin.md) — Step-by-step setup for LinkedIn as an OIDC provider
 - [OIDC with GitLab](oidc-gitlab.md) — Step-by-step setup for gitlab.com or a self-managed GitLab

@@ -818,6 +818,52 @@ def test_details_tab_credentials_editor_for_entra(
     assert 'name="issuer"' not in html
 
 
+def test_details_tab_credentials_editor_for_okta(
+    super_admin_session, test_tenant_host, test_tenant, test_super_admin_user
+):
+    conn = _make_connection(
+        test_tenant,
+        test_super_admin_user,
+        provider_type="okta",
+        issuer="https://acme.okta.com",
+    )
+    response = super_admin_session.get(
+        f"/identity-providers/oidc/{conn['id']}/details",
+        headers={"Host": test_tenant_host},
+        follow_redirects=False,
+    )
+    html = response.text
+    # The Okta domain is editable; discovery always follows it.
+    assert 'name="issuer"' in html
+    assert 'value="https://acme.okta.com"' in html
+    assert 'name="discovery_url"' not in html
+    assert 'name="entra_tenant_id"' not in html
+
+
+def test_edit_credentials_changes_okta_issuer(
+    super_admin_session, test_tenant_host, test_tenant, test_super_admin_user
+):
+    import database
+
+    conn = _make_connection(
+        test_tenant,
+        test_super_admin_user,
+        provider_type="okta",
+        issuer="https://acme.okta.com",
+    )
+    response = super_admin_session.post(
+        f"/identity-providers/oidc/{conn['id']}/edit-credentials",
+        data={"issuer": "https://acme.okta.com/oauth2/default"},
+        headers={"Host": test_tenant_host},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert "success=credentials_updated" in response.headers["location"]
+    row = database.oidc_upstream.get_connection(test_tenant["id"], conn["id"])
+    assert row["issuer"] == "https://acme.okta.com/oauth2/default"
+    assert row["discovery_url"] is None
+
+
 def test_details_tab_credentials_editor_for_apple_has_no_secret(
     super_admin_session, test_tenant_host, test_tenant, test_super_admin_user
 ):
@@ -1099,6 +1145,7 @@ def test_new_connection_form_offers_social_presets(super_admin_session, test_ten
     )
     assert response.status_code == 200
     for provider_type, label in (
+        ("okta", "Okta"),
         ("microsoft", "Microsoft (personal accounts)"),
         ("linkedin", "LinkedIn"),
         ("gitlab", "GitLab"),
@@ -1171,6 +1218,63 @@ def test_create_self_managed_gitlab(super_admin_session, test_tenant_host, test_
     )
     assert row["issuer"] == "https://gitlab.acme.example"
     assert row["discovery_url"] is None
+
+
+def test_new_form_has_okta_issuer_hint(super_admin_session, test_tenant_host):
+    response = super_admin_session.get(
+        "/identity-providers/oidc/new",
+        headers={"Host": test_tenant_host},
+        follow_redirects=False,
+    )
+    assert 'id="issuer-okta-hint"' in response.text
+
+
+def test_create_okta(super_admin_session, test_tenant_host, test_tenant):
+    import database
+
+    response = super_admin_session.post(
+        "/identity-providers/oidc/new",
+        data={
+            "name": "Acme Okta",
+            "provider_type": "okta",
+            "issuer": "https://acme.okta.com",
+            "client_id": "client-123",
+            "client_secret": "super-secret-value",
+        },
+        headers={"Host": test_tenant_host},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert "success=created" in response.headers["location"]
+    row = next(
+        c
+        for c in database.oidc_upstream.list_connections(test_tenant["id"])
+        if c["name"] == "Acme Okta"
+    )
+    assert row["provider_type"] == "okta"
+    assert row["issuer"] == "https://acme.okta.com"
+    assert row["discovery_url"] is None
+    assert row["scopes"] == "openid profile email"
+    assert row["correlation_claim"] == "sub"
+
+
+def test_create_okta_without_issuer_rejected(super_admin_session, test_tenant_host, test_tenant):
+    import database
+
+    response = super_admin_session.post(
+        "/identity-providers/oidc/new",
+        data={"name": "Issuerless Okta", "provider_type": "okta", "client_id": "client-123"},
+        headers={"Host": test_tenant_host},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    location = response.headers["location"]
+    assert location.startswith("/identity-providers/oidc/new?error=")
+    assert "Okta" in location
+    assert not any(
+        c["name"] == "Issuerless Okta"
+        for c in database.oidc_upstream.list_connections(test_tenant["id"])
+    )
 
 
 def test_create_unknown_provider_type_rejected(super_admin_session, test_tenant_host):

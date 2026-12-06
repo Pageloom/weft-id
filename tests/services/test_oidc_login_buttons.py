@@ -227,6 +227,7 @@ class TestButtonStyle:
             ("microsoft", ("Microsoft", "microsoft")),
             ("linkedin", ("LinkedIn", "linkedin")),
             ("gitlab", ("GitLab", "gitlab")),
+            ("okta", (None, None)),
             ("unknown", (None, None)),
         ],
     )

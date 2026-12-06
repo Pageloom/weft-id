@@ -31,7 +31,7 @@ class TestGetPreset:
         assert preset.requires_entra_tenant_id is True
 
     def test_unknown_returns_none(self):
-        assert presets.get_preset("okta") is None
+        assert presets.get_preset("myspace") is None
 
 
 class TestGetPresetDefaults:

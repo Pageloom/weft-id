@@ -69,6 +69,7 @@ nav:
       - OIDC Setup: admin-guide/identity-providers/oidc-setup.md
       - OIDC (Google Workspace): admin-guide/identity-providers/oidc-google.md
       - OIDC (Microsoft Entra ID): admin-guide/identity-providers/oidc-entra.md
+      - OIDC (Okta): admin-guide/identity-providers/oidc-okta.md
       - OIDC (Microsoft personal accounts): admin-guide/identity-providers/oidc-microsoft.md
       - OIDC (LinkedIn): admin-guide/identity-providers/oidc-linkedin.md
       - OIDC (GitLab): admin-guide/identity-providers/oidc-gitlab.md

@@ -400,6 +400,7 @@ class TestEmailLinkingTrustRule:
             ("entra", True),
             ("linkedin", True),
             ("gitlab", True),
+            ("okta", True),
             ("microsoft", False),
         ],
     )

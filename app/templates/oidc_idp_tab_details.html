@@ -432,7 +432,7 @@
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">WeftID builds the issuer URL from this value.</p>
             </div>
             {% endif %}
-            {% if connection.provider_type in ('generic', 'gitlab') %}
+            {% if connection.provider_type in ('generic', 'gitlab', 'okta') %}
             <div class="mb-4">
                 <label for="edit-issuer" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Issuer</label>
                 <input type="url" id="edit-issuer" name="issuer" maxlength="2048" value="{{ connection.issuer }}"

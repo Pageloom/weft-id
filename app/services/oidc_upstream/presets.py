@@ -24,6 +24,10 @@ so a preset is purely a set of defaults.
   (``https://login.microsoftonline.com/<entra_tenant_id>/v2.0``), requests
   ``openid profile email User.Read``, and correlates on ``oid`` (Entra's
   ``sub`` is per-app-anonymous; Microsoft guidance is to use ``oid``).
+- **Okta** has no fixed issuer: each Okta org has its own domain (or a custom
+  domain), and a custom authorization server adds ``/oauth2/<id>``. The admin
+  supplies the issuer, which is required, and discovery follows its
+  well-known path. Standard scopes and ``sub`` correlation.
 """
 
 from __future__ import annotations
@@ -114,6 +118,8 @@ class OIDCPreset:
             document and issues ID tokens. False for a provider whose adapter
             fixes the endpoints itself (GitHub); its connections have no
             discovery, endpoint or correlation settings.
+        requires_issuer: Whether the admin must supply the issuer (generic,
+            and Okta, whose issuer is the org's own domain).
     """
 
     provider_type: str
@@ -129,6 +135,7 @@ class OIDCPreset:
     login_label: str | None = None
     logo: str | None = None
     uses_discovery: bool = True
+    requires_issuer: bool = False
 
 
 _PRESETS: dict[str, OIDCPreset] = {
@@ -139,6 +146,7 @@ _PRESETS: dict[str, OIDCPreset] = {
         discovery_url=None,
         scopes=_DEFAULT_SCOPES,
         correlation_claim="sub",
+        requires_issuer=True,
     ),
     "google": OIDCPreset(
         provider_type="google",
@@ -160,6 +168,18 @@ _PRESETS: dict[str, OIDCPreset] = {
         requires_entra_tenant_id=True,
         login_label="Microsoft",
         logo="microsoft",
+    ),
+    "okta": OIDCPreset(
+        provider_type="okta",
+        display_name="Okta",
+        # The issuer is the Okta org's domain (or a custom domain or custom
+        # authorization server), so the admin supplies it.
+        issuer=None,
+        discovery_url=None,
+        scopes=_DEFAULT_SCOPES,
+        correlation_claim="sub",
+        requires_issuer=True,
+        # A workforce IdP: the sign-in button uses the connection's own name.
     ),
     "microsoft": OIDCPreset(
         provider_type="microsoft",
@@ -284,6 +304,7 @@ def get_preset_defaults(provider_type: str) -> dict:
         "issuer_overridable": preset.issuer_overridable,
         "email_linking_trusted": preset.email_linking_trusted,
         "uses_discovery": preset.uses_discovery,
+        "requires_issuer": preset.requires_issuer,
     }
 
 

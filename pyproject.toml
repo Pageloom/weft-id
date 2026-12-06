@@ -18,7 +18,7 @@ jinja2 = "^3.1.0"
 python-multipart = ">=0.0.34,<0.0.35"
 itsdangerous = "^2.2.0"
 pyotp = "^2.9.0"
-cryptography = "^50.0.0"  # PYSEC-2026-3552 (needs 50.x), PYSEC-2026-3553/3554
+cryptography = "^51.0.1"  # PYSEC-2026-3552 (needs 50.x), PYSEC-2026-3553/3554
 babel = "^2.17.0"
 email-validator = "^2.0.0"
 pydantic = {extras = ["email"], version = "^2.12.5"}
@@ -47,7 +47,7 @@ anyio = ">=4.16.0"  # CVE-2026-64847 floor; 4.14 plugin imports pytest CallSpec2
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.2"
 pytest-asyncio = "^1.3.0"
-ruff = ">=0.15.7,<0.17.0"
+ruff = ">=0.17.6,<0.18.0"
 mypy = "^2.4.1"
 pytest-cov = "^7.1.0"
 pytest-xdist = "^3.5.0"

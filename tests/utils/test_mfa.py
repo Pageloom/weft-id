@@ -31,7 +31,7 @@ def test_generate_totp_secret():
 
 def test_encrypt_decrypt_secret():
     """Test secret encryption and decryption."""
-    original_secret = "JBSWY3DPEHPK3PXP"
+    original_secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
     # Encrypt
     encrypted = encrypt_secret(original_secret)
@@ -45,7 +45,7 @@ def test_encrypt_decrypt_secret():
 
 def test_encrypt_different_results():
     """Test that encrypting the same secret produces different results."""
-    secret = "JBSWY3DPEHPK3PXP"
+    secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
     # Note: Fernet encryption is deterministic for the same key and plaintext
     # So we're just testing that it encrypts and decrypts correctly
@@ -77,7 +77,7 @@ def test_verify_totp_code_invalid():
 
 def test_generate_totp_uri():
     """Test TOTP URI generation for QR codes."""
-    secret = "JBSWY3DPEHPK3PXP"
+    secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
     email = "user@example.com"
     issuer = "TestApp"
 
@@ -93,7 +93,7 @@ def test_generate_totp_uri():
 
 def test_generate_totp_uri_default_issuer():
     """Test TOTP URI generation with default issuer."""
-    secret = "JBSWY3DPEHPK3PXP"
+    secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
     email = "user@example.com"
 
     uri = generate_totp_uri(secret, email)
@@ -235,7 +235,7 @@ def test_get_totp_secret_verified(test_user):
     from utils.mfa import encrypt_secret, get_totp_secret
 
     # Create and verify a TOTP secret
-    secret = "JBSWY3DPEHPK3PXP"
+    secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
     encrypted = encrypt_secret(secret)
 
     database.mfa.create_totp_secret(
@@ -267,7 +267,7 @@ def test_get_totp_secret_unverified(test_user):
     from utils.mfa import encrypt_secret, get_totp_secret
 
     # Create but don't verify a TOTP secret
-    secret = "JBSWY3DPEHPK3PXP"
+    secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
     encrypted = encrypt_secret(secret)
 
     database.mfa.create_totp_secret(

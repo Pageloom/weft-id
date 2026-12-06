@@ -77,7 +77,7 @@ def test_bypass_mode_disabled_uses_real_verification():
 
         # With a random/invalid secret, any code should fail
         # This will use the real pyotp verification
-        result = verify_totp_code("JBSWY3DPEHPK3PXP", "000000")
+        result = verify_totp_code("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", "000000")
         # The result depends on timing, but at least it's not a guaranteed True
         # like in bypass mode. We mainly want to ensure the function runs without error.
         assert isinstance(result, bool)

@@ -284,7 +284,9 @@ class TestConfirmation:
         other_tenant_id = "00000000-0000-0000-0000-000000000001"
         with _Flow(tenant_client, conn).active() as flow:
             flow.callback()
-            # Same address and code, but issued on another tenant.
+            # Same address and code, but issued on another tenant. Replace
+            # the server-set cookie rather than adding a second one beside it.
+            tenant_client.cookies.delete("oidc_email_confirm")
             tenant_client.cookies.set(
                 "oidc_email_confirm",
                 create_verification_cookie("ada@example.com", flow.codes[-1], other_tenant_id),

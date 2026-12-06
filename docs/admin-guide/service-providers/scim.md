@@ -124,7 +124,7 @@ ciphertext at rest; the worker decrypts it on each push.
 4. Click **Done** to refresh the page. The token appears in the
    active list, identified by its first eight characters.
 
-> TODO: screenshot - amber plaintext token box right after creation
+![The amber box on the SCIM tab showing a newly created token once, with Copy and Done buttons](../../assets/screenshots/admin-scim-token-created.png)
 
 ### Import an existing token
 
@@ -161,7 +161,7 @@ Paste the new token into the downstream app during the overlap
 window. If you wait past 24 hours, the old token expires and any
 push using it fails until you update the downstream configuration.
 
-> TODO: screenshot - credential list showing one active token and one scheduled for revocation
+![Bearer tokens list during rotation: a new active token and the previous token marked to expire](../../assets/screenshots/admin-scim-credentials-rotating.png)
 
 ### Revoke a token
 
@@ -203,7 +203,7 @@ queue depth and the most recent push attempts.
 * `dead_letter`: retry budget exhausted. No further attempts
   until the admin clicks **Retry dead-lettered**.
 
-> TODO: screenshot - sync activity panel showing a mix of done / failed / dead_letter rows
+![Sync activity panel with Done, Failed, Skipped and Dead letter rows, one dead-lettered row in the queue and the Retry dead-lettered button](../../assets/screenshots/admin-scim-sync-activity.png)
 
 ### Common worker reason codes
 

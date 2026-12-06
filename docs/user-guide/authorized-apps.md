@@ -12,6 +12,8 @@ The **Authorized Apps** page under User Settings lists every application you hav
 - After you revoke the application on this page, or an administrator revokes it for you.
 - After your account or the application has been deactivated and reactivated.
 
+![Consent screen for Meridian Care Portal asking for email, with sign-in and profile marked Already allowed](../assets/screenshots/user-consent-already-allowed.png)
+
 Clicking **Deny** never records anything. You will see the screen again on the next attempt.
 
 ## Revoking an application

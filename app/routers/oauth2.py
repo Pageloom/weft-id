@@ -32,6 +32,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from middleware.csrf import make_csrf_token_func
+from routers._user_display import with_primary_email
 from routers.auth.logout import end_oidc_session_quietly, frontchannel_logout_response
 from routers.saml_idp._helpers import PENDING_OAUTH2_AUTHORIZE_KEY
 from schemas.oauth2 import (
@@ -598,7 +599,7 @@ def _handle_authorize_request(
         "oauth2_authorize.html",
         {
             "client": client,
-            "user": user,
+            "user": with_primary_email(user),
             "auth_request_id": auth_request_id,
             "redirect_uri": redirect_uri,
             "requested_scopes": requested_scopes,
@@ -843,7 +844,7 @@ def _reauthenticate_page(
         "oauth2_reauthenticate.html",
         {
             "client": client,
-            "user": user,
+            "user": with_primary_email(user),
             "reauth_request_id": request_id,
             "nav": {},
             "csrf_token": make_csrf_token_func(request),

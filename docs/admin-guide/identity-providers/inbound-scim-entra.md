@@ -31,7 +31,7 @@ does, prerequisites, and lifecycle details.
     stores only its SHA-256 hash. If you close the modal before
     pasting the token into Entra, revoke it and create a new one.
 
-> TODO: screenshot - WeftID SCIM Provisioning tab with token plaintext box
+![The amber box on the SCIM Provisioning tab showing a new inbound token once](../../assets/screenshots/admin-idp-inbound-scim-token-created.png)
 
 ## 2. Enable provisioning on the Enterprise App
 

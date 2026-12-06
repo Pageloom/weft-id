@@ -23,6 +23,7 @@ from dependencies import get_current_user, get_tenant_id_from_request, require_c
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from middleware.csrf import make_csrf_token_func
+from routers._user_display import with_primary_email
 from routers.saml_idp._helpers import PENDING_DEVICE_KEY
 from services.exceptions import RateLimitError
 from services.oauth2_device import PendingRequest
@@ -64,7 +65,7 @@ def _entry_page(
         request,
         "device_entry.html",
         {
-            "user": user,
+            "user": with_primary_email(user),
             "user_code": user_code,
             "error": error,
             "nav": {},
@@ -84,7 +85,7 @@ def _message_page(
         request,
         "device_done.html",
         {
-            "user": user,
+            "user": with_primary_email(user),
             "outcome": outcome,
             "nav": {},
             "csrf_token": make_csrf_token_func(request),
@@ -192,7 +193,7 @@ def device_submit(
         request,
         "device_confirm.html",
         {
-            "user": user,
+            "user": with_primary_email(user),
             "client": pending.client,
             "user_code": pending.user_code,
             "requested_scopes": requested_scopes,

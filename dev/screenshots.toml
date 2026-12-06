@@ -18,3 +18,111 @@ steps = [
     { fill = ["#issuer", "https://meridian-health.okta.com"] },
 ]
 element = "form[action='/identity-providers/oidc/new']"
+
+# --- Outbound SCIM (service-providers/scim.md) ------------------------------
+# Creating a token adds one on every capture, so it runs on an SP other than
+# the one the token list and sync activity shots show.
+
+[[shot]]
+name = "admin-scim-token-created"
+description = "Amber plaintext box right after Create token (scim.md)"
+path = "/applications/saml"
+steps = [
+    { click = "role=link[name='NorthStar HR']" },
+    { click = "a:text-is('SCIM')" },
+    { click = "#scim-create-token" },
+    { wait_for = "#scim-plaintext-display" },
+]
+element = "#scim-plaintext-display"
+mask = ["#scim-plaintext-value"]
+
+[[shot]]
+name = "admin-scim-credentials-rotating"
+description = "Bearer tokens mid-rotation: one expiring, one active (scim.md)"
+path = "/applications/saml"
+steps = [
+    { click = "role=link[name='MediFlow EHR']" },
+    { click = "a:text-is('SCIM')" },
+]
+element = "xpath=//h2[normalize-space()='Bearer tokens']/ancestor::div[contains(@class,'shadow-sm')][1]"
+
+[[shot]]
+name = "admin-scim-sync-activity"
+description = "Sync activity with done, skipped, failed and dead-letter rows (scim.md)"
+path = "/applications/saml"
+steps = [
+    { click = "role=link[name='MediFlow EHR']" },
+    { click = "a:text-is('SCIM')" },
+]
+element = "xpath=//h2[normalize-space()='Sync activity']/ancestor::div[contains(@class,'shadow-sm')][1]"
+
+# --- Inbound SCIM (inbound-scim-okta.md, inbound-scim-entra.md) -------------
+
+[[shot]]
+name = "admin-idp-inbound-scim-token-created"
+description = "Inbound SCIM token shown once after creation"
+path = "/identity-providers/saml"
+steps = [
+    { click = "role=link[name='HealthConnect SSO']" },
+    { click = "role=link[name='SCIM Provisioning']" },
+    { click = "#scim-inbound-create-token" },
+    { fill = ["#scim-inbound-token-name", "Okta production"] },
+    { click = "#scim-inbound-create-submit" },
+    { wait_for = "#scim-inbound-plaintext-display" },
+]
+element = "#scim-inbound-plaintext-display"
+mask = ["#scim-inbound-plaintext-value"]
+
+# --- OIDC provider ------------------------------------------------------------
+# Meridian Care Portal and Meridian Ward Display are seeded with fixed client
+# ids, so their authorize URLs can go straight into `path`.
+
+[[shot]]
+name = "user-consent-already-allowed"
+description = "Consent page marking the scopes already allowed (authorized-apps.md)"
+path = "/oauth2/authorize?response_type=code&client_id=meridian-care-portal&redirect_uri=https%3A%2F%2Fportal.meridian-health.dev%2Fcallback&scope=openid%20profile%20email&state=docs&nonce=docs"
+element = "div.max-w-md"
+
+[[shot]]
+name = "user-sign-in-again"
+description = "Sign in again? page for prompt=login (signing-in.md)"
+path = "/oauth2/authorize?response_type=code&client_id=meridian-care-portal&redirect_uri=https%3A%2F%2Fportal.meridian-health.dev%2Fcallback&scope=openid%20profile&state=docs&nonce=docs&prompt=login"
+element = "div.max-w-md"
+
+[[shot]]
+name = "user-device-code-entry"
+description = "Device sign-in code entry page (signing-in.md)"
+path = "/device"
+steps = [{ fill = ["#user_code", "BCDF-GHJK"] }]
+element = "div.max-w-md"
+
+[[shot]]
+name = "user-device-confirm"
+description = "Device sign-in confirmation page (signing-in.md)"
+path = "/device"
+steps = [
+    { fill = ["#user_code", "BCDF-GHJK"] },
+    { click = "form[action='/device'] button[type='submit']" },
+    { wait_for = "form[action='/device/decision']" },
+]
+element = "div.max-w-md"
+
+[[shot]]
+name = "admin-client-registration"
+description = "Client Registration page with tokens required (client-registration.md)"
+path = "/applications/client-registration"
+full_page = true
+
+[[shot]]
+name = "admin-app-subject-identifiers"
+description = "App detail, Subject Identifiers panel set to pairwise (pairwise-subjects.md)"
+path = "/applications/oauth"
+steps = [{ click = "role=link[name='Meridian Care Portal']" }]
+element = "xpath=//h3[contains(normalize-space(),'Subject Identifiers')]/parent::div"
+
+[[shot]]
+name = "admin-app-backchannel-deliveries"
+description = "App detail, Back-Channel Logout Deliveries (oidc-provider-setup.md)"
+path = "/applications/oauth"
+steps = [{ click = "role=link[name='Meridian Care Portal']" }]
+element = "#backchannel-deliveries"

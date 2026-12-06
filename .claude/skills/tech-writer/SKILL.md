@@ -358,6 +358,13 @@ mid-rotation, sync history with mixed results), first try to reach it with steps
 submit a form). Steps that create records run on every capture, so make them safe to repeat
 or prefer seed data.
 
+The seed already has docs fixtures (the `step_1x_docs_*` steps): OIDC apps with fixed client ids
+(`meridian-care-portal`, `meridian-ward-display`) so authorize URLs can go straight into `path`, a
+remembered partial consent, back-channel logout deliveries, a pending device sign-in under code
+`BCDF-GHJK`, client registration with two initial access tokens, and outbound SCIM mid-rotation
+with mixed sync history on MediFlow EHR. Time-relative fixtures are reset on every run, so run
+`make seed-dev` right before capturing. Reuse them before adding more.
+
 For durable state, add it to `app/dev/seed_dev.py` as a new idempotent step that follows the
 existing ones: check for the record first, create it only when missing, log either way, and
 use Meridian Health names (`meridian-health.dev` addresses, `Meridian ...` app names). Seed data

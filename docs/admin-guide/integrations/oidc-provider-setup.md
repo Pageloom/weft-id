@@ -107,6 +107,8 @@ Front-channel logout depends on the user's browser. Back-channel logout does not
 
 The app's detail page lists the most recent deliveries under **Back-Channel Logout Deliveries**: who they were for, whether they were delivered, how many attempts were made, and the last error. "Address not allowed or not found" means the URI's host did not resolve, or resolved to an address WeftID refuses to call. Deliveries are kept for 30 days after they finish.
 
+![Back-Channel Logout Deliveries table with four delivered tokens and one failed after five attempts with HTTP 503](../../assets/screenshots/admin-app-backchannel-deliveries.png)
+
 Through the API, set `backchannel_logout_uri` and `backchannel_logout_session_required` with `POST` or `PATCH /api/v1/oauth2/clients/{client_id}`, and list deliveries with `GET /api/v1/oauth2/clients/{client_id}/backchannel-logout-deliveries` (`status`, `page` and `limit` query parameters).
 
 ### Refresh tokens end with the session

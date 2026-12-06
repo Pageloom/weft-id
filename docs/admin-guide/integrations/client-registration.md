@@ -6,6 +6,8 @@ Use it when software you do not control needs to sign users in through WeftID an
 
 Client registration is off by default. Turn it on under **Applications > Client Registration**.
 
+![Client Registration page set to require an initial access token, with two active tokens listed](../../assets/screenshots/admin-client-registration.png)
+
 ## Who can register
 
 * **No one** (default). The registration endpoint is closed and does not appear in discovery.

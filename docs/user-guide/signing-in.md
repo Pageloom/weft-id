@@ -80,7 +80,12 @@ Some apps run on devices where typing a password is awkward, such as a command-l
 
 1. Open that address on your phone or computer and sign in to WeftID if asked.
 2. Enter the code. Capital letters and the dash are optional.
+
+    ![Connect a device page with the code BCDF-GHJK entered](../assets/screenshots/user-device-code-entry.png)
+
 3. Check that the app and the code match what your device shows, then click **Allow**.
+
+    ![Confirm device sign-in page naming Meridian Ward Display, showing the code and the requested scopes, with Allow and Deny](../assets/screenshots/user-device-confirm.png)
 
 The device signs in a few seconds later. Only allow a code you got from a device in front of you. If someone sends you a code and asks you to enter it, click **Deny**: approving would give them access to your account. You can see and revoke the apps you allowed under [Authorized Apps](authorized-apps.md).
 
@@ -101,3 +106,5 @@ If WeftID can't verify the application's request, the page says so, and you are 
 ### When an application asks you to sign in again
 
 Some applications require a fresh sign-in, for example before a sensitive action. WeftID shows a **Sign in again?** page. **Sign in again** signs you out of your current session and back to the sign-in page. **Cancel** returns you to the application without signing in.
+
+![Sign in again? page naming Meridian Care Portal, with Cancel and Sign in again buttons](../assets/screenshots/user-sign-in-again.png)

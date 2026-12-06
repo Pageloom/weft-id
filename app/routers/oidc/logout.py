@@ -31,6 +31,7 @@ from dependencies import get_current_user, get_tenant_id_from_request
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from middleware.csrf import make_csrf_token_func
+from routers._user_display import with_primary_email
 from routers.auth.logout import (
     frontchannel_logout_response,
     terminate_session,
@@ -223,7 +224,7 @@ def _handle_end_session(
         request,
         "oauth2_logout_confirm.html",
         {
-            "user": user,
+            "user": with_primary_email(user),
             "problem": problem,
             "nav": {},
             "csrf_token": make_csrf_token_func(request),

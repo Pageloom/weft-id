@@ -70,6 +70,8 @@ DEFAULT_VIEWPORT = {"width": 1280, "height": 800}
 DEVICE_SCALE_FACTOR = 2
 NAVIGATION_TIMEOUT_MS = 15000
 DEFAULT_PADDING = 16
+# Masked boxes are painted a neutral grey (Playwright defaults to magenta).
+MASK_COLOR = "#D1D5DB"
 
 NAME_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SHOT_KEYS = {
@@ -395,9 +397,12 @@ def capture(shot: Shot, browser: Any, out_dir: Path) -> Path:
                 full_page=True,
                 clip=padded_clip(box, shot.padding, page_size(page)),
                 mask=masks,
+                mask_color=MASK_COLOR,
             )
         else:
-            page.screenshot(path=str(target), full_page=shot.full_page, mask=masks)
+            page.screenshot(
+                path=str(target), full_page=shot.full_page, mask=masks, mask_color=MASK_COLOR
+            )
         return target
     finally:
         context.close()

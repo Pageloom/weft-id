@@ -3,7 +3,8 @@
 
 Provisions a complete Meridian Health tenant with realistic data for
 development and testing: 350 users, 32 groups, 9 IdP assertion groups,
-5 service providers, 3 IdPs.
+5 service providers, 3 IdPs, plus the OIDC apps, client registration and
+outbound SCIM state the docs screenshots show (dev/screenshots.toml).
 
 Usage:
     python ./dev/seed_dev.py
@@ -11,16 +12,21 @@ Usage:
 Idempotent: safe to re-run. Skips resources that already exist.
 """
 
+import hashlib
 import logging
 import random
+import secrets
 import sys
+from datetime import UTC, datetime, timedelta
 
 import database
+import oauth2
 import utils.password
 import utils.saml
 from dev.tenants import provision_tenant
 from services.groups.idp import create_idp_base_group, get_or_create_idp_group
 from settings import IS_DEV
+from utils.scim_crypto import encrypt_token
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -331,6 +337,18 @@ SP_GROUP_MAP = {
 }
 
 # Identity provider definitions: (name, slug, domain_to_bind or None)
+# Docs screenshot fixtures (dev/screenshots.toml). The OAuth2 apps get fixed
+# client ids so the manifest can open their authorize URLs directly.
+DOCS_PORTAL_CLIENT_ID = "meridian-care-portal"
+DOCS_DISPLAY_CLIENT_ID = "meridian-ward-display"
+DOCS_PORTAL_HOST = "https://portal.meridian-health.dev"
+# Shown as BCDF-GHJK, the example code the user guide uses.
+DOCS_DEVICE_USER_CODE = "BCDFGHJK"
+# Outbound SCIM is configured on this SP but left disabled, so the worker
+# never pushes to the placeholder target and the seeded history stays put.
+DOCS_SCIM_SP = "MediFlow EHR"
+DOCS_SCIM_TARGET = "https://scim.mediflow.example/scim/v2"
+
 IDPS = [
     ("Cloudbridge IdP", "cloudbridge-idp", "cloudbridge.example.com"),
     ("Vertex SSO", "vertex-sso", None),
@@ -977,6 +995,331 @@ def step_11_domain_group_links(
     log.info("Linked domain '%s' to group '%s'", EMAIL_DOMAIN, group_name)
 
 
+def _docs_user_ids(tenant_id: str, count: int) -> list[str]:
+    """A stable, varied handful of Meridian staff (members, hashed order)."""
+    rows = database.fetchall(
+        tenant_id,
+        """
+        select u.id from users u
+        join user_emails ue on ue.user_id = u.id and ue.is_primary = true
+        where u.role = 'member'
+        order by md5(ue.email)
+        limit :count
+        """,
+        {"count": count},
+    )
+    return [str(r["id"]) for r in rows]
+
+
+def _ensure_docs_client(
+    log: logging.Logger,
+    tenant_id: str,
+    super_admin_id: str,
+    client_id: str,
+    **fields: object,
+) -> dict:
+    """Create a normal OAuth2 client under a fixed client id, once."""
+    existing = database.oauth2.get_client_by_client_id(tenant_id, client_id)
+    if existing:
+        log.info("OAuth2 app exists: %s", existing["name"])
+        return existing
+    created = database.oauth2.create_normal_client(
+        tenant_id=tenant_id,
+        tenant_id_value=tenant_id,
+        created_by=super_admin_id,
+        **fields,  # type: ignore[arg-type]
+    )
+    if not created:
+        raise RuntimeError(f"Failed to create OAuth2 app: {client_id}")
+    database.execute(
+        tenant_id,
+        "update oauth2_clients set client_id = :fixed where id = :id",
+        {"fixed": client_id, "id": created["id"]},
+    )
+    database.oauth2.update_client_oidc_settings(
+        tenant_id, client_id, oidc_enabled=True, available_to_all=True
+    )
+    log.info("Created OAuth2 app: %s (%s)", created["name"], client_id)
+    return database.oauth2.get_client_by_client_id(tenant_id, client_id)  # type: ignore[return-value]
+
+
+def step_12_docs_oauth2_apps(log: logging.Logger, tenant_id: str, super_admin_id: str) -> None:
+    """OIDC apps and their state for the docs screenshots.
+
+    Two apps: a web portal (pairwise subjects, back-channel logout) and a
+    public device-only client. The admin has allowed part of the portal's
+    scopes, the portal has recent logout deliveries, and the device client has
+    a pending sign-in under a known code. The time-relative state is reset on
+    every run so screenshots always read "minutes ago".
+    """
+    log.info("--- Step 12: Docs OAuth2 apps ---")
+
+    portal = _ensure_docs_client(
+        log,
+        tenant_id,
+        super_admin_id,
+        DOCS_PORTAL_CLIENT_ID,
+        name="Meridian Care Portal",
+        description="Patient and staff portal",
+        redirect_uris=[f"{DOCS_PORTAL_HOST}/callback"],
+        post_logout_redirect_uris=[f"{DOCS_PORTAL_HOST}/"],
+        backchannel_logout_uri=f"{DOCS_PORTAL_HOST}/oidc/backchannel-logout",
+    )
+    database.execute(
+        tenant_id,
+        "update oauth2_clients set subject_type = 'pairwise' where id = :id",
+        {"id": portal["id"]},
+    )
+    display = _ensure_docs_client(
+        log,
+        tenant_id,
+        super_admin_id,
+        DOCS_DISPLAY_CLIENT_ID,
+        name="Meridian Ward Display",
+        description="Ward boards and bedside displays",
+        redirect_uris=[],
+        device_grant_enabled=True,
+        is_public=True,
+    )
+
+    # The admin allowed sign-in and profile before; email is new.
+    database.execute(
+        tenant_id,
+        "delete from oauth2_consent_grants where client_id = :client and user_id = :user",
+        {"client": portal["id"], "user": super_admin_id},
+    )
+    database.oauth2.upsert_consent_grant(
+        tenant_id=tenant_id,
+        tenant_id_value=tenant_id,
+        client_id=str(portal["id"]),
+        user_id=super_admin_id,
+        scopes=["openid", "profile"],
+    )
+
+    # Finished deliveries only: the worker claims pending ones.
+    database.execute(
+        tenant_id,
+        "delete from oidc_backchannel_logout_deliveries where client_id = :client",
+        {"client": portal["id"]},
+    )
+    outcomes = [
+        ("delivered", 1, 200, None, 4),
+        ("delivered", 1, 200, None, 12),
+        ("failed", 5, 503, "http_503", 38),
+        ("delivered", 2, 200, None, 55),
+        ("delivered", 1, 200, None, 71),
+    ]
+    for user_id, (status, attempts, http, error, minutes) in zip(
+        _docs_user_ids(tenant_id, len(outcomes)), outcomes, strict=True
+    ):
+        database.execute(
+            tenant_id,
+            f"""
+            insert into oidc_backchannel_logout_deliveries (
+                tenant_id, client_id, sub, issuer, status, attempts, last_http_status,
+                last_error, created_at, last_attempt_at, completed_at
+            ) values (
+                :tenant_id, :client, :sub, :issuer, :status, :attempts, :http, :error,
+                now() - interval '{minutes} minutes', now() - interval '{minutes - 1} minutes',
+                now() - interval '{minutes - 1} minutes'
+            )
+            """,
+            {
+                "tenant_id": tenant_id,
+                "client": portal["id"],
+                "sub": user_id,
+                "issuer": BASE_URL,
+                "status": status,
+                "attempts": attempts,
+                "http": http,
+                "error": error,
+            },
+        )
+    log.info("Reset back-channel logout deliveries: %d", len(outcomes))
+
+    # A pending device sign-in that outlives the 10-minute default, so the
+    # confirm page can be captured any time after seeding.
+    lookup = oauth2.token_lookup(DOCS_DEVICE_USER_CODE)
+    database.execute(
+        tenant_id,
+        "delete from oauth2_device_codes where user_code_lookup = :lookup",
+        {"lookup": lookup},
+    )
+    device_lookup = oauth2.token_lookup(oauth2.generate_opaque_token("device"))
+    database.execute(
+        tenant_id,
+        """
+        insert into oauth2_device_codes (
+            tenant_id, client_id, device_code_hash, device_code_lookup,
+            user_code_lookup, scope, poll_interval, expires_at
+        ) values (
+            :tenant_id, :client, :device, :device, :lookup, 'openid profile',
+            :interval, now() + interval '30 days'
+        )
+        """,
+        {
+            "tenant_id": tenant_id,
+            "client": display["id"],
+            "device": device_lookup,
+            "lookup": lookup,
+            "interval": oauth2.DEVICE_POLL_INTERVAL_SECONDS,
+        },
+    )
+    log.info("Reset pending device sign-in: %s", oauth2.format_user_code(DOCS_DEVICE_USER_CODE))
+
+
+def step_13_docs_client_registration(
+    log: logging.Logger, tenant_id: str, super_admin_id: str
+) -> None:
+    """Client registration on with tokens required, plus two initial tokens."""
+    log.info("--- Step 13: Docs client registration ---")
+
+    database.oauth2.upsert_registration_settings(
+        tenant_id=tenant_id,
+        tenant_id_value=tenant_id,
+        policy="token_required",
+        default_access="none",
+        updated_by=super_admin_id,
+    )
+    existing = {t["name"] for t in database.oauth2.list_initial_access_tokens(tenant_id)}
+    for name, days in [("Partner onboarding", 30), ("Lab integrations", 7)]:
+        if name in existing:
+            log.info("Initial access token exists: %s", name)
+            continue
+        token = secrets.token_urlsafe(32)
+        database.oauth2.create_initial_access_token(
+            tenant_id=tenant_id,
+            tenant_id_value=tenant_id,
+            name=name,
+            token_hash=hashlib.sha256(token.encode("utf-8")).hexdigest(),
+            created_by=super_admin_id,
+            expires_at=datetime.now(UTC) + timedelta(days=days),
+        )
+        log.info("Created initial access token: %s", name)
+
+
+def step_14_docs_outbound_scim(
+    log: logging.Logger, tenant_id: str, super_admin_id: str, sp_ids: dict[str, str]
+) -> None:
+    """Outbound SCIM mid-rotation with mixed sync history on one SP.
+
+    Reset on every run: earlier tokens are revoked, then an old token due to
+    expire and its fresh replacement are created, and the sync log is
+    replaced. SCIM stays disabled on the SP, so nothing is ever pushed.
+    """
+    log.info("--- Step 14: Docs outbound SCIM ---")
+    sp_id = sp_ids[DOCS_SCIM_SP]
+
+    database.service_providers.update_service_provider(
+        tenant_id,
+        sp_id,
+        scim_enabled=False,
+        scim_target_url=DOCS_SCIM_TARGET,
+        scim_kind="generic",
+    )
+
+    database.execute(
+        tenant_id,
+        """
+        update sp_scim_credentials set revoked_at = now()
+        where sp_id = :sp and (revoked_at is null or revoked_at > now())
+        """,
+        {"sp": sp_id},
+    )
+    old = database.scim_credentials.create_credential(
+        tenant_id=tenant_id,
+        tenant_id_value=tenant_id,
+        sp_id=sp_id,
+        created_by_user_id=super_admin_id,
+        encrypted_plaintext=encrypt_token(secrets.token_urlsafe(32)),
+    )
+    database.execute(
+        tenant_id,
+        """
+        update sp_scim_credentials
+        set created_at = now() - interval '90 days',
+            last_used_at = now() - interval '25 minutes',
+            revoked_at = now() + interval '22 hours'
+        where id = :id
+        """,
+        {"id": old["id"]},
+    )
+    new = database.scim_credentials.create_credential(
+        tenant_id=tenant_id,
+        tenant_id_value=tenant_id,
+        sp_id=sp_id,
+        created_by_user_id=super_admin_id,
+        encrypted_plaintext=encrypt_token(secrets.token_urlsafe(32)),
+    )
+    database.execute(
+        tenant_id,
+        """
+        update sp_scim_credentials
+        set created_at = now() - interval '2 hours', last_used_at = now() - interval '6 minutes'
+        where id = :id
+        """,
+        {"id": new["id"]},
+    )
+    log.info("Reset SCIM tokens on %s: one rotating out, one active", DOCS_SCIM_SP)
+
+    database.execute(tenant_id, "delete from scim_sync_log where sp_id = :sp", {"sp": sp_id})
+    users = _docs_user_ids(tenant_id, 6)
+    group = database.fetchone(tenant_id, "select id from groups order by name limit 1", {})
+    if not group:
+        raise RuntimeError("No groups to reference in the SCIM sync log")
+    rows = [
+        ("user", users[0], "done", 1, None, 3),
+        ("group", str(group["id"]), "done", 1, None, 7),
+        ("user", users[1], "failed", 2, "retryable http=503 Service Unavailable", 11),
+        ("user", users[2], "done", 1, "already_absent: DELETE returned 404", 18),
+        ("user", users[3], "dead_letter", 1, "permanent http=400 invalidValue: userName", 26),
+        ("user", users[4], "done", 1, None, 34),
+        ("user", users[5], "done", 2, None, 45),
+    ]
+    for resource_type, resource_id, status, attempt, error, minutes in rows:
+        database.execute(
+            tenant_id,
+            f"""
+            insert into scim_sync_log (
+                tenant_id, sp_id, resource_type, resource_id, status, attempt, error,
+                started_at, completed_at, created_at
+            ) values (
+                :tenant_id, :sp, :type, :resource, :status, :attempt, :error,
+                now() - interval '{minutes} minutes',
+                now() - interval '{minutes} minutes' + interval '2 seconds',
+                now() - interval '{minutes} minutes'
+            )
+            """,
+            {
+                "tenant_id": tenant_id,
+                "sp": sp_id,
+                "type": resource_type,
+                "resource": resource_id,
+                "status": status,
+                "attempt": attempt,
+                "error": error,
+            },
+        )
+    log.info("Reset SCIM sync log on %s: %d rows", DOCS_SCIM_SP, len(rows))
+
+    # The dead-letter row above, parked in the queue so the panel's counter
+    # and Retry button agree with the log. The worker skips dead-lettered rows.
+    database.execute(tenant_id, "delete from scim_push_queue where sp_id = :sp", {"sp": sp_id})
+    database.execute(
+        tenant_id,
+        """
+        insert into scim_push_queue (
+            tenant_id, sp_id, resource_type, resource_id, enqueued_at, attempts,
+            last_error, dead_letter_at
+        ) values (
+            :tenant_id, :sp, 'user', :resource, now() - interval '26 minutes', 1,
+            'permanent http=400 invalidValue: userName', now() - interval '26 minutes'
+        )
+        """,
+        {"tenant_id": tenant_id, "sp": sp_id, "resource": users[3]},
+    )
+
+
 def _print_summary(log: logging.Logger, tenant_id: str) -> None:
     user_count = database.fetchone(tenant_id, "select count(*) as n from users", {})
     group_count = database.fetchone(tenant_id, "select count(*) as n from groups", {})
@@ -1041,6 +1384,9 @@ def main() -> None:
         step_9b_oidc_connection(log, tenant_id, super_admin_id)
         step_10_idp_assertion_groups(log, tenant_id, dept_user_ids)
         step_11_domain_group_links(log, tenant_id, super_admin_id, groups)
+        step_12_docs_oauth2_apps(log, tenant_id, super_admin_id)
+        step_13_docs_client_registration(log, tenant_id, super_admin_id)
+        step_14_docs_outbound_scim(log, tenant_id, super_admin_id, sp_ids)
         _print_summary(log, tenant_id)
     finally:
         # Close the pool explicitly; leaving it to the interpreter's shutdown

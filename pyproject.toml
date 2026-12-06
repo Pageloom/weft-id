@@ -63,6 +63,7 @@ zensical = "^0.1.5"
 pygments = ">=2.20.0"  # 2.20.0 carries the upstream fix for the Pygments advisory
 pymdown-extensions = ">=11.0.1"  # CVE-2026-46338; 11.x is what tolerates pygments 2.20
 httpx2 = "^2.12.0"  # CVE-2026-84379/84380/84381/84382, dev-only (starlette TestClient)
+pytest-base-url = "^2.1.0"  # stops pytest-playwright 0.10 registering a fallback base_url (pytest 9.2 warning)
 
 [tool.poetry.scripts]
 # Note: These are for documentation. Run commands directly:
